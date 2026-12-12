@@ -236,8 +236,10 @@ function countFromCSV(text) {
 
 const pct = (a, n) => n ? Math.round(a / n * 100) : 0;
 
+let lastN = null;
 function render(res, real) {
   const {n, counts} = res;
+  if (real) lastN = n;
   const note = $('#dataNote');
   note.textContent = real ? `Real responses from the Google Form: ${n} people` : 'Sample data for illustration: the live results could not be loaded right now. Try refreshing the page.';
   note.className = 'note' + (real ? ' real' : '');
@@ -310,6 +312,51 @@ async function startLive() {
   if (SHEET_CSV_URL) setInterval(loadLive, REFRESH_SECONDS * 1000);
 }
 startLive();
+
+/* After the visitor opens the survey: when they come back, check every 10 s until their answer shows */
+let waiting = false, baseN = null, fastTimer = null, fastStop = 0;
+
+function surveyBox(title, text, btnText, ghost) {
+  $('#surveyBoxTitle').textContent = title;
+  $('#surveyBoxText').textContent = text;
+  const b = $('#surveyBtn');
+  b.textContent = btnText;
+  b.classList.toggle('good-btn', !ghost);
+  b.classList.toggle('ghost', ghost);
+}
+
+async function fastCheck() {
+  const ok = await loadLive();
+  if (ok && lastN !== null && baseN !== null && lastN > baseN) {
+    waiting = false;
+    clearInterval(fastTimer); fastTimer = null;
+    surveyBox('✅ Your answer is now counted!', `Thanks for taking part. The charts above now include your response (${lastN} in total).`, 'Open the survey again ↗', true);
+    $('#survey').scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth'});
+    return;
+  }
+  if (Date.now() > fastStop) {
+    clearInterval(fastTimer); fastTimer = null;
+    surveyBox('Thanks for taking part!', 'Google is taking a little longer than usual to share new answers. The charts will update on their own as soon as yours arrives.', 'Open the survey again ↗', true);
+  }
+}
+
+$('#surveyBtn').addEventListener('click', () => {
+  waiting = true;
+  baseN = lastN;
+  setTimeout(() => surveyBox('⏳ Finish the survey in the new tab', 'When you submit and come back here, this page will update automatically with your answer.', 'Open the survey again ↗', true), 400);
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !SHEET_CSV_URL) return;
+  if (waiting) {
+    surveyBox('⏳ Checking for your answer…', 'Looking for your response now. This usually takes a moment, you don’t need to refresh.', 'Open the survey again ↗', true);
+    fastStop = Date.now() + 10 * 60 * 1000;
+    if (!fastTimer) fastTimer = setInterval(fastCheck, 10000);
+    fastCheck();
+  } else {
+    loadLive();
+  }
+});
 
 /* ---------- 5. Spot the fake ---------- */
 const fakes = [
