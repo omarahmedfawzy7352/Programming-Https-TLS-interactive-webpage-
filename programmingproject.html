@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTTPS and TLS: are we really safe?</title>
+<meta name="claude:search" content="An interactive school project website about encryption, authentication and connection security (HTTPS/TLS). Visitors send a password over HTTP or HTTPS and watch what an attacker sees, try public and private key locks, inspect a website certificate, read survey results and take a spot the fake login site test. Pink, teal and claret newspaper style explainer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="#top">HTTPS / TLS</a>
+  <nav class="scroll">
+    <a href="#transit">1. HTTP vs HTTPS</a>
+    <a href="#keys">2. Encryption keys</a>
+    <a href="#certs">3. Certificates</a>
+    <a href="#survey">4. Survey results</a>
+    <a href="#padlock">5. Is the padlock enough?</a>
+  </nav>
+</header>
+
+<main id="top">
+
+<!-- HERO + SECTION 1 -->
+<section class="band hero" id="transit">
+  <div class="wrap">
+    <div class="hero-text">
+      <p class="kicker">Encryption, authentication and connection security</p>
+      <h1>Do people check for HTTPS before typing their password, and do they know what it does?</h1>
+      <p class="lede">Type a password below and send it. Watch what a stranger on the same Wi-Fi can read with plain <b class="bad">HTTP</b>, and what they get once <b class="good">HTTPS</b> wraps it in TLS encryption.</p>
+    </div>
+
+    <div class="sim">
+      <div class="sim-controls">
+        <label for="msg">Your password</label>
+        <input id="msg" value="Omar2026!secret" maxlength="40" autocomplete="off" spellcheck="false">
+        <div class="btns">
+          <button id="sendHttp" class="btn bad-btn">Send with HTTP</button>
+          <button id="sendHttps" class="btn good-btn">Send with HTTPS</button>
+        </div>
+      </div>
+
+      <div class="wire" aria-hidden="true">
+        <div class="node">
+          <svg viewBox="0 0 64 48"><rect x="10" y="6" width="44" height="28" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><rect x="4" y="36" width="56" height="6" rx="2" fill="currentColor"/></svg>
+          <span>Your laptop</span>
+        </div>
+        <div class="node eve">
+          <svg viewBox="0 0 64 48"><circle cx="32" cy="16" r="10" fill="currentColor"/><path d="M12 46c2-12 10-18 20-18s18 6 20 18z" fill="currentColor"/><rect x="20" y="12" width="24" height="6" rx="3" fill="var(--bg)"/></svg>
+          <span>Attacker on the café Wi-Fi</span>
+        </div>
+        <div class="node">
+          <svg viewBox="0 0 64 48"><rect x="16" y="4" width="32" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="3"/><rect x="16" y="18" width="32" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="3"/><rect x="16" y="32" width="32" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="40" cy="10" r="2" fill="currentColor"/><circle cx="40" cy="24" r="2" fill="currentColor"/><circle cx="40" cy="38" r="2" fill="currentColor"/></svg>
+          <span>Website server</span>
+        </div>
+        <div class="track"><div class="packet" id="packet"></div></div>
+      </div>
+
+      <div class="views">
+        <div class="view eve-view">
+          <h3>What the attacker captures</h3>
+          <pre id="eveView">Press a button to send your password.</pre>
+          <p class="verdict" id="eveVerdict"></p>
+        </div>
+        <div class="view">
+          <h3>What the real server receives</h3>
+          <pre id="srvView">Waiting…</pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="handshake" id="handshake">
+      <h2>What TLS does before your password leaves</h2>
+      <ol class="steps">
+        <li><b>Hello.</b> Your browser says which TLS versions and ciphers it supports.</li>
+        <li><b>Certificate.</b> The server sends its certificate, which holds its public key and a CA's signature (section 3).</li>
+        <li><b>Key exchange.</b> Both sides use asymmetric maths to agree a secret session key nobody else can work out (section 2).</li>
+        <li><b>Encrypted data.</b> Everything after that, your password included, is locked with the fast symmetric session key.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 2 -->
+<section class="band" id="keys">
+  <style>
+    #keys{background:var(--paper)}
+  </style>
+  <div class="wrap">
+    <p class="kicker">Section 2</p>
+    <h2 class="big">HTTPS uses two kinds of encryption together</h2>
+    <p class="lede">Asymmetric keys solve the problem of sharing a secret with a stranger. Symmetric keys then do the heavy lifting because they are much faster.</p>
+
+    <div class="two">
+      <div class="card">
+        <h3>Step A · Asymmetric: lock the session key</h3>
+        <p>The server has a <b class="good">public key</b> anyone can use to lock, and a <b class="bad">private key</b> only it keeps to unlock. These are real (tiny) RSA numbers.</p>
+        <div class="keyrow">
+          <div class="key pub"><span>Public key</span><code>e = 17, n = 3233</code></div>
+          <div class="key priv"><span>Private key (server only)</span><code>d = 2753</code></div>
+        </div>
+        <label for="sk">Secret session key your browser picks (2 to 3000)</label>
+        <div class="inline">
+          <input id="sk" type="number" min="2" max="3000" value="1234">
+          <button id="lockBtn" class="btn">Lock with public key</button>
+        </div>
+        <div class="boxlock" id="lockOut"><span class="lock-icon" id="lockIcon">🔓</span><span id="lockText">Not locked yet.</span></div>
+        <p class="small">Now try to unlock it:</p>
+        <div class="btns">
+          <button class="btn ghost" data-try="pub">Public key</button>
+          <button class="btn ghost" data-try="eve">Attacker's guess</button>
+          <button class="btn ghost" data-try="priv">Server's private key</button>
+        </div>
+        <pre id="unlockOut">…</pre>
+      </div>
+
+      <div class="card">
+        <h3>Step B · Symmetric: encrypt the data</h3>
+        <p>Both sides now share the same session key. One key locks and unlocks, so it is fast enough for whole web pages and videos.</p>
+        <label for="symMsg">Message</label>
+        <input id="symMsg" value="password=Omar2026!secret" spellcheck="false">
+        <label for="symKey">Key used to decrypt</label>
+        <div class="inline">
+          <input id="symKey" type="number" value="1234">
+          <button id="symBtn" class="btn">Encrypt then decrypt</button>
+        </div>
+        <p class="small">Encrypted with the session key <b id="symSession">1234</b>:</p>
+        <pre id="symCipher">…</pre>
+        <p class="small">Decrypted with the key above:</p>
+        <pre id="symPlain">…</pre>
+      </div>
+    </div>
+
+    <h3 class="sub">Side by side</h3>
+    <div class="compare">
+      <div class="crow head"><span></span><span>Symmetric (AES)</span><span>Asymmetric (RSA / ECDHE)</span></div>
+      <div class="crow"><span>Keys</span><span>One shared key</span><span>Public key + private key</span></div>
+      <div class="crow"><span>Speed</span><span><i class="sbar good-bg" style="width:95%"></i>Very fast</span><span><i class="sbar bad-bg" style="width:15%"></i>Slow</span></div>
+      <div class="crow"><span>Weak spot</span><span>How do you share the key safely?</span><span>Too slow for lots of data</span></div>
+      <div class="crow"><span>Job in HTTPS</span><span>Encrypts all page data</span><span>Agrees the session key, proves identity</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 3 -->
+<section class="band" id="certs">
+  <div class="wrap">
+    <p class="kicker">Section 3</p>
+    <h2 class="big">How the browser knows a site isn't a fake clone</h2>
+    <p class="lede">Encryption alone isn't enough: you could be talking privately to the wrong server. A <b>digital certificate</b>, signed by a trusted <b>Certificate Authority (CA)</b>, proves who owns the domain. Pick a site and click the padlock.</p>
+
+    <div class="tabs scroll" role="tablist" id="certTabs"></div>
+
+    <div class="browser">
+      <div class="bar">
+        <button class="padlock" id="padBtn" aria-expanded="false" aria-controls="certCard"><span id="padIcon">🔒</span><span class="sr">View certificate</span></button>
+        <span class="url" id="certUrl"></span>
+      </div>
+      <div class="page-body">
+        <div class="certcard" id="certCard" hidden>
+          <h3>Certificate viewer</h3>
+          <dl id="certFields"></dl>
+          <div class="chain" id="certChain"></div>
+          <p class="browser-says" id="certVerdict"></p>
+        </div>
+        <p class="hint" id="certHint">Click the padlock in the address bar to inspect the certificate.</p>
+      </div>
+    </div>
+
+    <div class="three">
+      <div><h3>Certificate</h3><p>A file that says “this public key belongs to this domain”, with dates it is valid between.</p></div>
+      <div><h3>Certificate Authority</h3><p>A company the browser already trusts (for example Let's Encrypt or DigiCert) that checks you control the domain before signing.</p></div>
+      <div><h3>Digital signature</h3><p>The CA signs the certificate with its private key. The browser checks it with the CA's public key; any change breaks the signature.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 4 -->
+<section class="band" id="survey">
+  <style>
+    #survey{background:var(--paper)}
+  </style>
+  <div class="wrap">
+    <p class="kicker">Section 4</p>
+    <h2 class="big" id="surveyHead">What real people told us</h2>
+    <p class="note" id="dataNote"></p>
+
+    <div class="stats" id="stats"></div>
+    <div class="qgrid" id="qgrid"></div>
+
+    <div class="loader">
+      <div>
+        <h3>Load the real responses</h3>
+        <p>In Google Forms open <b>Responses</b>, click the <b>⋮</b> menu, choose <b>Download responses (.csv)</b>, unzip it, then pick the file here. Every number on this section updates on its own.</p>
+      </div>
+      <div class="btns">
+        <label class="btn good-btn file">Choose CSV file<input type="file" id="csvFile" accept=".csv,text/csv"></label>
+        <button class="btn ghost" id="resetData">Show sample data</button>
+        <a class="btn ghost" href="https://docs.google.com/forms/d/e/1FAIpQLSd61t4gpDbwkwCbZTZzpzqBB8kTcI481yVWUvOv4GWJR38VfQ/viewform">Take the survey ↗</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 5 -->
+<section class="band" id="padlock">
+  <div class="wrap">
+    <p class="kicker">Section 5</p>
+    <h2 class="big">The padlock means “private”, not “honest”</h2>
+    <p class="lede">Scammers can get a free certificate for a domain they own in minutes. So a phishing site can show the padlock too. The padlock proves the connection is encrypted to <i>that</i> domain; it can't tell you the domain is the one you meant.</p>
+
+    <div class="myth">
+      <div class="mrow head"><span>What many people think</span><span>What the padlock really guarantees</span></div>
+      <div class="mrow"><span class="x">The site is safe and can't scam me</span><span class="ok">Only that nobody in the middle can read or change the data</span></div>
+      <div class="mrow"><span class="x">The company is real and trustworthy</span><span class="ok">Only that the server controls this exact domain name</span></div>
+      <div class="mrow"><span class="x">My password can't be stolen</span><span class="ok">If you type it into a fake domain, you send it to the scammer, encrypted</span></div>
+    </div>
+
+    <h3 class="sub">Spot the fake site</h3>
+    <p>Every one of these shows a padlock. Read the address and decide.</p>
+    <p class="score" id="fakeScore">Score: 0 / 4</p>
+    <div class="fakes" id="fakes"></div>
+
+    <div class="tips">
+      <div><h3>Read the real domain</h3><p>Look at the part just before the first single “/”. In <code>google.com.login-check.net/</code> the real domain is <b>login-check.net</b>.</p></div>
+      <div><h3>Turn on 2FA</h3><p>Two-factor authentication means a stolen password alone isn't enough to get into your account.</p></div>
+      <div><h3>Use a password manager</h3><p>It only autofills on the exact domain it saved, so it quietly refuses to fill on a lookalike.</p></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="band foot">
+  <div class="wrap">
+    <p><b>Encryption, Authentication & Connection Security (HTTPS/TLS)</b>, a Baccalaureate programming project. Built with HTML, CSS and JavaScript. Demo keys and sites are simplified for teaching; real HTTPS uses keys thousands of bits long.</p>
+    <p class="srcs">Sources:
+      <a href="https://developer.mozilla.org/en-US/docs/Glossary/HTTPS">MDN: HTTPS</a> ·
+      <a href="https://www.cloudflare.com/learning/ssl/transport-layer-security-tls/">Cloudflare: What is TLS?</a> ·
+      <a href="https://letsencrypt.org/how-it-works/">Let's Encrypt: How it works</a> ·
+      <a href="https://www.cisa.gov/secure-our-world/turn-mfa">CISA: Turn on MFA</a>
+    </p>
+  </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
