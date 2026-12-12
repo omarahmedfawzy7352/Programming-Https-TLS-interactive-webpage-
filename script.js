@@ -42,7 +42,7 @@ async function send(secure) {
   if (busy) return;
   busy = true;
   const pw = $('#msg').value || 'password';
-  const body = 'username=omar&password=' + pw;
+  const body = 'username=student&password=' + pw;
   steps.forEach(li => li.classList.remove('lit'));
   $('#eveView').textContent = 'Listening…';
   $('#eveVerdict').textContent = '';
