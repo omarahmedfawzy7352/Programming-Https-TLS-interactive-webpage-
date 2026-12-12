@@ -239,7 +239,7 @@ const pct = (a, n) => n ? Math.round(a / n * 100) : 0;
 function render(res, real) {
   const {n, counts} = res;
   const note = $('#dataNote');
-  note.textContent = real ? `Real responses from the Google Form: ${n} people` : 'Sample data for illustration. Load your form’s CSV below to show the real results.';
+  note.textContent = real ? `Real responses from the Google Form: ${n} people` : 'Sample data for illustration: the live results could not be loaded right now. Try refreshing the page.';
   note.className = 'note' + (real ? ' real' : '');
   $('#surveyHead').textContent = `What ${n} people told us`;
 
@@ -309,25 +309,6 @@ async function startLive() {
   if (!ok) loadSaved();
   if (SHEET_CSV_URL) setInterval(loadLive, REFRESH_SECONDS * 1000);
 }
-$('#csvFile').addEventListener('change', e => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const res = countFromCSV(reader.result);
-      render(res, true);
-      try { localStorage.setItem('survey-csv', reader.result); } catch (err) {}
-    } catch (err) {
-      $('#dataNote').textContent = 'Could not read that file: ' + err.message;
-    }
-  };
-  reader.readAsText(file);
-});
-$('#resetData').addEventListener('click', () => {
-  try { localStorage.removeItem('survey-csv'); } catch (e) {}
-  render(SAMPLE, false);
-});
 startLive();
 
 /* ---------- 5. Spot the fake ---------- */
